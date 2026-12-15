@@ -1,0 +1,1779 @@
+<!DOCTYPE html>
+<html lang="ht">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tahyga-GPT | AI & Rewards Platform</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Supabase JS SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #ffffff;
+      color: #09090b;
+      overflow-x: hidden;
+    }
+    /* Custom minimalist black & white scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f4f4f5;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #18181b;
+      border-radius: 9999px;
+    }
+    .typing-dot {
+      animation: typingBounce 1.4s infinite ease-in-out both;
+    }
+    .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+    .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+    @keyframes typingBounce {
+      0%, 80%, 100% { transform: scale(0); }
+      40% { transform: scale(1); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-white text-zinc-950 min-h-screen flex flex-col selection:bg-black selection:text-white">
+
+  <!-- Toast Notification Container (Replaces alert()) -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- SITE CRASH / LOCKDOWN OVERLAY (Triggered by Admin Command e.g., 1+1 -> "ou kraze sit la") -->
+  <div id="crashOverlay" class="hidden fixed inset-0 z-[200] bg-black text-white flex-col items-center justify-center p-6 text-center">
+    <div class="max-w-md w-full border border-zinc-800 bg-zinc-950 rounded-3xl p-8 shadow-2xl animate-fade-in">
+      <div class="w-16 h-16 rounded-2xl bg-white text-black flex items-center justify-center mx-auto mb-6 text-3xl font-black">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+      </div>
+      <h1 id="crashMessageTitle" class="text-2xl sm:text-3xl font-black tracking-tight mb-3 uppercase">
+        ou kraze sit la
+      </h1>
+      <p id="crashSubtitle" class="text-zinc-400 text-sm mb-8 leading-relaxed">
+        Sistèm Tahyga-GPT fèmen tanporèman akòz yon kòmand espesyal. Klike sou bouton anba a pou refrèch epi reouvri paj la.
+      </p>
+      <button onclick="recoverFromCrash()" class="w-full py-3.5 px-6 bg-white text-black hover:bg-zinc-200 font-bold rounded-2xl transition flex items-center justify-center gap-2 cursor-pointer">
+        <i class="fa-solid fa-rotate-right"></i>
+        <span id="crashRefreshBtnText">Refrèch Paj la</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- VIEW 1: REGISTRATION / ENTRY SCREEN                       -->
+  <!-- ========================================================= -->
+  <div id="authView" class="min-h-screen flex flex-col justify-between bg-white">
+    <!-- Top Language Bar -->
+    <header class="w-full border-b border-zinc-200 px-4 sm:px-8 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-black text-white flex items-center justify-center font-black text-lg">T</div>
+        <span class="font-black text-xl tracking-tight">Tahyga-GPT</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <i class="fa-solid fa-globe text-zinc-500 text-sm"></i>
+        <select id="authLangSelect" onchange="changeLanguage(this.value)" class="bg-zinc-100 border border-zinc-200 text-zinc-900 text-xs sm:text-sm font-semibold rounded-xl px-3 py-2 focus:outline-none focus:border-black cursor-pointer">
+          <option value="ht">🇭🇹 Kreyòl</option>
+          <option value="en">🇺🇸 English</option>
+          <option value="fr">🇫🇷 Français</option>
+          <option value="es">🇪🇸 Español</option>
+        </select>
+      </div>
+    </header>
+
+    <!-- Center Registration Card -->
+    <main class="flex-1 flex items-center justify-center p-4 sm:p-6">
+      <div class="w-full max-w-md bg-white border-2 border-black rounded-3xl p-6 sm:p-8 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] animate-fade-in">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-100 border border-zinc-200 text-xs font-bold mb-4">
+          <span class="w-2 h-2 rounded-full bg-black animate-pulse"></span>
+          <span data-i18n="rewardBadge">+$5 / Kesyon • +$10 / Envitasyon</span>
+        </div>
+
+        <h1 class="text-2xl sm:text-3xl font-black tracking-tight mb-2" data-i18n="welcomeTitle">
+          Byenvini sou Tahyga-GPT
+        </h1>
+        <p class="text-zinc-500 text-sm mb-6" data-i18n="welcomeSub">
+          Kreye kont ou kounye a pou poze AI kesyon epi touche lajan dirèkteman.
+        </p>
+
+        <form id="registerForm" onsubmit="handleRegister(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-zinc-700 mb-1.5" data-i18n="labelName">
+              Non Konplè
+            </label>
+            <input type="text" id="regName" required placeholder="Ex: Jean Baptiste"
+              class="w-full px-4 py-3 rounded-2xl border border-zinc-300 focus:border-black focus:ring-2 focus:ring-black/10 outline-none transition text-sm font-medium" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-zinc-700 mb-1.5" data-i18n="labelEmail">
+              Email
+            </label>
+            <input type="email" id="regEmail" required placeholder="exemple@email.com"
+              class="w-full px-4 py-3 rounded-2xl border border-zinc-300 focus:border-black focus:ring-2 focus:ring-black/10 outline-none transition text-sm font-medium" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-zinc-700 mb-1.5" data-i18n="labelCode">
+              Code (Modpas oswa Kòd Envitasyon)
+            </label>
+            <input type="text" id="regCode" required placeholder="Ex: TAHYGA2026"
+              class="w-full px-4 py-3 rounded-2xl border border-zinc-300 focus:border-black focus:ring-2 focus:ring-black/10 outline-none transition text-sm font-medium" />
+          </div>
+
+          <button type="submit" id="btnRegisterSubmit"
+            class="w-full py-3.5 px-6 bg-black text-white hover:bg-zinc-800 font-bold rounded-2xl transition shadow-md flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer mt-2">
+            <span data-i18n="btnRegister">Enskri</span>
+            <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </form>
+
+        <!-- Quick Demo Login / Admin Shortcut -->
+        <div class="mt-6 pt-5 border-t border-zinc-200 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-500">
+          <span data-i18n="adminHint">Aksè Admin:</span>
+          <button type="button" onclick="quickAdminFill()" class="font-bold text-black underline hover:text-zinc-700 cursor-pointer">
+            misterabout2@gmail.com
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="py-4 text-center text-xs text-zinc-400 border-t border-zinc-100">
+      &copy; 2026 Tahyga-GPT • AI & Supabase Powered
+    </footer>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- VIEW 2: MAIN APPLICATION DASHBOARD                        -->
+  <!-- ========================================================= -->
+  <div id="appView" class="hidden min-h-screen flex flex-col bg-zinc-50">
+
+    <!-- STICKY TOP HEADER: App Name + User Balance + Supabase Status + Language -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-zinc-200 px-3 sm:px-6 py-3">
+      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+        <!-- Brand Name -->
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-black text-white flex items-center justify-center font-black text-lg shadow-sm">
+            T
+          </div>
+          <div>
+            <span class="font-black text-lg sm:text-xl tracking-tight text-black block leading-none">Tahyga-GPT</span>
+            <span id="headerUserGreeting" class="text-[11px] text-zinc-500 font-medium"></span>
+          </div>
+        </div>
+
+        <!-- Right Controls: Balance Pill + Supabase Pill + Language -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <!-- Balance Display in Top Header -->
+          <button onclick="switchTab('home')" title="Ale nan Akèy / Retrè"
+            class="flex items-center gap-2 bg-black text-white px-3.5 py-2 rounded-2xl shadow-sm hover:bg-zinc-800 transition cursor-pointer">
+            <i class="fa-solid fa-wallet text-xs text-zinc-300"></i>
+            <span class="text-xs font-medium text-zinc-300 hidden sm:inline" data-i18n="balanceLabel">Balans:</span>
+            <span id="topBalanceValue" class="font-black text-sm sm:text-base tracking-tight">$0.00</span>
+          </button>
+
+          <!-- Supabase Connection Badge -->
+          <button onclick="openSupabaseModal()" id="supabaseStatusBtn"
+            class="flex items-center gap-1.5 px-3 py-2 rounded-2xl border border-zinc-300 bg-white hover:bg-zinc-100 text-xs font-bold transition cursor-pointer">
+            <span id="sbDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+            <span id="sbStatusText" class="hidden md:inline">Supabase: Lokal</span>
+            <i class="fa-solid fa-database text-zinc-700 md:hidden"></i>
+          </button>
+
+          <!-- Language Selector -->
+          <select id="appLangSelect" onchange="changeLanguage(this.value)"
+            class="bg-zinc-100 border border-zinc-200 text-zinc-900 text-xs font-bold rounded-2xl px-2.5 py-2 focus:outline-none focus:border-black cursor-pointer">
+            <option value="ht">🇭🇹 HT</option>
+            <option value="en">🇺🇸 EN</option>
+            <option value="fr">🇫🇷 FR</option>
+            <option value="es">🇪🇸 ES</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- NAVIGATION BUTTONS BAR: Akèy | AI Chat | SMS | Paramèt | Admin -->
+      <nav class="max-w-6xl mx-auto mt-3 pt-2.5 border-t border-zinc-100 flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar">
+        <button onclick="switchTab('home')" data-tab="home"
+          class="nav-btn flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition whitespace-nowrap cursor-pointer bg-black text-white">
+          <i class="fa-solid fa-house"></i>
+          <span data-i18n="navHome">Akèy</span>
+        </button>
+
+        <button onclick="switchTab('ai')" data-tab="ai"
+          class="nav-btn flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition whitespace-nowrap cursor-pointer bg-zinc-100 text-zinc-700 hover:bg-zinc-200">
+          <i class="fa-solid fa-robot"></i>
+          <span data-i18n="navAI">Tahyga AI</span>
+        </button>
+
+        <button onclick="switchTab('sms')" data-tab="sms"
+          class="nav-btn flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition whitespace-nowrap cursor-pointer bg-zinc-100 text-zinc-700 hover:bg-zinc-200">
+          <i class="fa-solid fa-comment-sms"></i>
+          <span data-i18n="navSMS">Mesaj / SMS</span>
+          <span id="smsUnreadBadge" class="hidden px-1.5 py-0.5 text-[10px] bg-black text-white rounded-full">0</span>
+        </button>
+
+        <button onclick="switchTab('settings')" data-tab="settings"
+          class="nav-btn flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition whitespace-nowrap cursor-pointer bg-zinc-100 text-zinc-700 hover:bg-zinc-200">
+          <i class="fa-solid fa-gear"></i>
+          <span data-i18n="navSettings">Paramèt</span>
+        </button>
+
+        <button id="adminNavBtn" onclick="switchTab('admin')" data-tab="admin"
+          class="hidden nav-btn flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition whitespace-nowrap cursor-pointer bg-zinc-900 text-white border border-black">
+          <i class="fa-solid fa-shield-halved"></i>
+          <span>Admin Panel</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6">
+
+      <!-- ===================================================== -->
+      <!-- TAB 1: AKÈY (Balance, Stats, 30-Day Withdrawal, Invite) -->
+      <!-- ===================================================== -->
+      <section id="tab-home" class="tab-section space-y-6 animate-fade-in">
+        <!-- Main Balance & 30-Day Withdrawal Card -->
+        <div class="bg-black text-white rounded-3xl p-6 sm:p-8 shadow-xl relative overflow-hidden">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div>
+              <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-800 text-zinc-300 text-xs font-semibold mb-3">
+                <i class="fa-solid fa-calendar-check"></i>
+                <span data-i18n="withdrawRuleBadge">Retrè disponib chak 30 jou</span>
+              </span>
+              <p class="text-zinc-400 text-sm font-medium" data-i18n="totalBalanceTitle">Balans Total Ou</p>
+              <h2 id="homeBalanceDisplay" class="text-4xl sm:text-5xl font-black tracking-tight mt-1">$0.00</h2>
+              <p id="withdrawCooldownInfo" class="text-xs text-zinc-400 mt-2">
+                Estati retrè: Prè pou retrè (Chak 30 jou)
+              </p>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3">
+              <button onclick="openWithdrawModal()"
+                class="px-6 py-3.5 bg-white text-black hover:bg-zinc-200 font-black rounded-2xl transition flex items-center justify-center gap-2 text-sm cursor-pointer shadow-md">
+                <i class="fa-solid fa-money-bill-transfer"></i>
+                <span data-i18n="btnWithdraw">Retrè Lajan</span>
+              </button>
+              <button onclick="switchTab('ai')"
+                class="px-6 py-3.5 bg-zinc-900 text-white border border-zinc-700 hover:bg-zinc-800 font-bold rounded-2xl transition flex items-center justify-center gap-2 text-sm cursor-pointer">
+                <i class="fa-solid fa-plus"></i>
+                <span data-i18n="btnAskEarn">Poze Kesyon (+$5)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 Metrics Grid: Questions Asked, Invited Users, Referral Code -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <!-- Questions Asked ($5 each) -->
+          <div class="bg-white border border-zinc-200 rounded-3xl p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-bold uppercase text-zinc-500" data-i18n="statQuestionsLabel">Kesyon Poze</span>
+              <span class="w-9 h-9 rounded-xl bg-zinc-100 flex items-center justify-center text-black">
+                <i class="fa-solid fa-circle-question"></i>
+              </span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span id="statQuestionsCount" class="text-3xl font-black">0</span>
+              <span class="text-xs font-bold text-zinc-500">× $5.00 = <strong id="statQuestionsEarnings" class="text-black">$0</strong></span>
+            </div>
+          </div>
+
+          <!-- People Invited ($10 each) -->
+          <div class="bg-white border border-zinc-200 rounded-3xl p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-bold uppercase text-zinc-500" data-i18n="statInvitesLabel">Moun Envite</span>
+              <span class="w-9 h-9 rounded-xl bg-zinc-100 flex items-center justify-center text-black">
+                <i class="fa-solid fa-user-plus"></i>
+              </span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span id="statInvitesCount" class="text-3xl font-black">0</span>
+              <span class="text-xs font-bold text-zinc-500">× $10.00 = <strong id="statInvitesEarnings" class="text-black">$0</strong></span>
+            </div>
+          </div>
+
+          <!-- Personal Invite Link / Code -->
+          <div class="bg-white border border-zinc-200 rounded-3xl p-5 shadow-sm flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase text-zinc-500" data-i18n="inviteCodeLabel">Kòd Envitasyon Ou</span>
+              <span class="text-xs font-black px-2 py-0.5 bg-black text-white rounded-lg">+$10 / Moun</span>
+            </div>
+            <div class="flex items-center gap-2 mt-1">
+              <code id="userReferralCodeDisplay" class="flex-1 bg-zinc-100 px-3 py-2 rounded-xl text-xs font-black tracking-wider border border-zinc-200 truncate">
+                TAHYGA-000
+              </code>
+              <button onclick="copyInviteLink()" class="px-3 py-2 bg-black text-white rounded-xl text-xs font-bold hover:bg-zinc-800 cursor-pointer" title="Kopye Lyen">
+                <i class="fa-regular fa-copy"></i>
+              </button>
+              <button onclick="simulateReferral()" class="px-3 py-2 bg-zinc-100 text-black border border-zinc-300 rounded-xl text-xs font-bold hover:bg-zinc-200 cursor-pointer" title="Simile 1 moun enskri ak kòd ou (+$10)">
+                +$10
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Withdrawal History Table -->
+        <div class="bg-white border border-zinc-200 rounded-3xl p-6 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="font-black text-lg" data-i18n="withdrawHistoryTitle">Istorik Retrè (Chak 30 Jou)</h3>
+              <p class="text-xs text-zinc-500">Mòd sipòte: Cam • Bank • USDT • MonCash • NatCash</p>
+            </div>
+            <button onclick="simulate30DaysPassed()" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-700 border border-zinc-200 cursor-pointer">
+              <i class="fa-solid fa-forward-fast mr-1"></i> Simile 30 Jou Pase
+            </button>
+          </div>
+          <div id="userWithdrawalsList" class="space-y-2.5 text-sm">
+            <p class="text-zinc-400 text-xs py-4 text-center">Poko gen okenn demann retrè.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- TAB 2: TAHYGA-GPT AI CHAT (+$5 per Question)          -->
+      <!-- ===================================================== -->
+      <section id="tab-ai" class="tab-section hidden animate-fade-in">
+        <div class="bg-white border border-zinc-200 rounded-3xl shadow-sm overflow-hidden flex flex-col h-[72vh]">
+          <!-- Chat Header -->
+          <div class="px-5 py-4 border-b border-zinc-200 flex items-center justify-between bg-zinc-50">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-2xl bg-black text-white flex items-center justify-center font-black">
+                <i class="fa-solid fa-robot"></i>
+              </div>
+              <div>
+                <h2 class="font-black text-base leading-tight">Tahyga-GPT AI</h2>
+                <p class="text-xs text-zinc-500" data-i18n="aiSubtitle">Poze nenpòt kesyon • Ou genyen +$5.00 pou chak kesyon</p>
+              </div>
+            </div>
+            <button onclick="clearAIChat()" class="text-xs font-bold text-zinc-500 hover:text-black px-3 py-1.5 rounded-xl hover:bg-zinc-200/60 transition cursor-pointer">
+              <i class="fa-solid fa-trash-can mr-1"></i> Efase
+            </button>
+          </div>
+
+          <!-- Chat Messages Feed -->
+          <div id="aiChatMessages" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-white">
+            <!-- Initial Greeting -->
+            <div class="flex items-start gap-3 max-w-2xl">
+              <div class="w-8 h-8 rounded-xl bg-black text-white flex items-center justify-center text-xs font-black shrink-0 mt-1">T</div>
+              <div class="bg-zinc-100 border border-zinc-200 rounded-2xl rounded-tl-none px-4 py-3 text-sm text-zinc-800 leading-relaxed">
+                Bonjou! Mwen se <strong>Tahyga-GPT</strong>. Poze m nenpòt kesyon an Kreyòl, Anglè, Fransè, oswa Panyòl. Chak fwa ou poze m yon kesyon, balans ou ap ogmante de <strong>+$5.00</strong>!
+              </div>
+            </div>
+          </div>
+
+          <!-- Chat Input Form -->
+          <form onsubmit="handleAskAI(event)" class="p-3 sm:p-4 border-t border-zinc-200 bg-zinc-50 flex items-center gap-2">
+            <input type="text" id="aiPromptInput" required autocomplete="off"
+              placeholder="Ekri kesyon ou la a... (Ex: Ki kapital Ayiti?)"
+              class="flex-1 px-4 py-3.5 rounded-2xl bg-white border border-zinc-300 focus:border-black outline-none text-sm font-medium" />
+            <button type="submit" id="aiSendBtn"
+              class="px-5 py-3.5 bg-black text-white hover:bg-zinc-800 font-bold rounded-2xl transition flex items-center gap-2 text-sm cursor-pointer shrink-0">
+              <span class="hidden sm:inline" data-i18n="btnSend">Voye</span>
+              <i class="fa-solid fa-paper-plane"></i>
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- TAB 3: MESAJ / SMS ANT ITILIZATÈ                      -->
+      <!-- ===================================================== -->
+      <section id="tab-sms" class="tab-section hidden animate-fade-in">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <!-- Send New SMS Card -->
+          <div class="bg-white border border-zinc-200 rounded-3xl p-6 shadow-sm h-fit">
+            <h3 class="font-black text-lg mb-1 flex items-center gap-2">
+              <i class="fa-solid fa-paper-plane"></i>
+              <span data-i18n="smsNewTitle">Voye yon SMS</span>
+            </h3>
+            <p class="text-xs text-zinc-500 mb-4" data-i18n="smsNewSub">Voye mesaj dirèk bay yon lòt manm Tahyga-GPT.</p>
+
+            <form onsubmit="handleSendSMS(event)" class="space-y-3.5">
+              <div>
+                <label class="block text-xs font-bold uppercase text-zinc-600 mb-1" data-i18n="smsToLabel">Destinatè (Email oswa Chwazi)</label>
+                <input type="email" id="smsRecipientInput" list="registeredUsersDatalist" required
+                  placeholder="email@itilizate.com"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-300 focus:border-black outline-none text-sm" />
+                <datalist id="registeredUsersDatalist"></datalist>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold uppercase text-zinc-600 mb-1" data-i18n="smsBodyLabel">Mesaj Ou</label>
+                <textarea id="smsBodyInput" rows="4" required placeholder="Ekri mesaj SMS ou a la a..."
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-300 focus:border-black outline-none text-sm resize-none"></textarea>
+              </div>
+
+              <button type="submit"
+                class="w-full py-3 bg-black text-white hover:bg-zinc-800 font-bold rounded-2xl text-sm transition cursor-pointer flex items-center justify-center gap-2">
+                <i class="fa-solid fa-comment-dots"></i>
+                <span data-i18n="btnSendSMS">Voye SMS la</span>
+              </button>
+            </form>
+          </div>
+
+          <!-- Inbox & Sent Messages List -->
+          <div class="md:col-span-2 bg-white border border-zinc-200 rounded-3xl p-6 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-black text-lg" data-i18n="smsInboxTitle">Bwat Mesaj & SMS Resi</h3>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-zinc-100 text-zinc-700" id="smsTotalCountBadge">0 mesaj</span>
+            </div>
+            <div id="smsMessagesList" class="space-y-3 max-h-[55vh] overflow-y-auto pr-1">
+              <p class="text-xs text-zinc-400 text-center py-8">Poko gen okenn mesaj SMS.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- TAB 4: PARAMÈT (Profil, Lang, Supabase Config, Logout)-->
+      <!-- ===================================================== -->
+      <section id="tab-settings" class="tab-section hidden space-y-6 animate-fade-in">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- User Profile (Tab: profil) -->
+          <div class="bg-white border border-zinc-200 rounded-3xl p-6 shadow-sm">
+            <h3 class="font-black text-lg mb-1">Pwofil Itilizatè (Tab: <code class="text-xs bg-zinc-100 px-1.5 py-0.5 rounded">profil</code>)</h3>
+            <p class="text-xs text-zinc-500 mb-4">Mete enfòmasyon pèsonèl ak peman ou yo ajou.</p>
+
+            <form onsubmit="handleSaveProfile(event)" class="space-y-3.5">
+              <div>
+                <label class="block text-xs font-bold text-zinc-600 mb-1">Non Konplè</label>
+                <input type="text" id="profName" required class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-300 focus:border-black outline-none text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-zinc-600 mb-1">Nimewo Telefòn</label>
+                <input type="text" id="profPhone" placeholder="+509 ..." class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-300 focus:border-black outline-none text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-zinc-600 mb-1">Peyi / Vil</label>
+                <input type="text" id="profCountry" placeholder="Ayiti, Pòtoprens" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-300 focus:border-black outline-none text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-zinc-600 mb-1">Bio / Nòt</label>
+                <input type="text" id="profBio" placeholder="Manm Tahyga-GPT" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-300 focus:border-black outline-none text-sm" />
+              </div>
+              <button type="submit" class="w-full py-3 bg-black text-white hover:bg-zinc-800 font-bold rounded-2xl text-sm transition cursor-pointer">
+                Sove Pwofil la
+              </button>
+            </form>
+          </div>
+
+          <!-- Language & Supabase Database Card -->
+          <div class="space-y-6">
+            <!-- Language Preferences -->
+            <div class="bg-white border border-zinc-200 rounded-3xl p-6 shadow-sm">
+              <h3 class="font-black text-lg mb-3" data-i18n="langSettingsTitle">Chwazi Lang Aplikasyon an</h3>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button onclick="changeLanguage('ht')" class="py-2.5 px-4 rounded-xl border border-zinc-300 hover:border-black font-bold text-xs text-left cursor-pointer">🇭🇹 Kreyòl Ayisyen</button>
+                <button onclick="changeLanguage('en')" class="py-2.5 px-4 rounded-xl border border-zinc-300 hover:border-black font-bold text-xs text-left cursor-pointer">🇺🇸 English</button>
+                <button onclick="changeLanguage('fr')" class="py-2.5 px-4 rounded-xl border border-zinc-300 hover:border-black font-bold text-xs text-left cursor-pointer">🇫🇷 Français</button>
+                <button onclick="changeLanguage('es')" class="py-2.5 px-4 rounded-xl border border-zinc-300 hover:border-black font-bold text-xs text-left cursor-pointer">🇪🇸 Español</button>
+              </div>
+            </div>
+
+            <!-- Supabase Database Connection -->
+            <div class="bg-white border border-zinc-200 rounded-3xl p-6 shadow-sm">
+              <h3 class="font-black text-lg mb-1">Baz de Done Supabase</h3>
+              <p class="text-xs text-zinc-500 mb-4">Konekte pwojè Supabase ou a pou sove <code class="bg-zinc-100 px-1 rounded">users</code>, <code class="bg-zinc-100 px-1 rounded">profil</code>, ak <code class="bg-zinc-100 px-1 rounded">mesaj</code>.</p>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="openSupabaseModal()" class="flex-1 py-2.5 px-4 bg-black text-white rounded-xl text-xs font-bold hover:bg-zinc-800 cursor-pointer">
+                  <i class="fa-solid fa-plug mr-1"></i> Konfigire Supabase
+                </button>
+                <button onclick="copySupabaseSQL()" class="py-2.5 px-4 bg-zinc-100 border border-zinc-300 text-black rounded-xl text-xs font-bold hover:bg-zinc-200 cursor-pointer">
+                  <i class="fa-solid fa-code mr-1"></i> Kopye Kòd SQL
+                </button>
+              </div>
+            </div>
+
+            <!-- Logout -->
+            <button onclick="handleLogout()" class="w-full py-3.5 bg-zinc-100 hover:bg-red-50 text-red-600 border border-zinc-200 font-bold rounded-2xl text-sm transition cursor-pointer">
+              <i class="fa-solid fa-right-from-bracket mr-2"></i> Dekonekte Kont lan
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- TAB 5: ADMIN PANEL (misterabout2@gmail.com ONLY)       -->
+      <!-- ===================================================== -->
+      <section id="tab-admin" class="tab-section hidden space-y-6 animate-fade-in">
+        <div class="bg-black text-white rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span class="text-xs uppercase tracking-widest text-zinc-400 font-bold">Kontwòl Sipè Admin</span>
+            <h2 class="text-2xl font-black mt-0.5">Admin Panel — Tahyga-GPT</h2>
+            <p class="text-xs text-zinc-400 mt-1">Konekte kòm: <strong class="text-white">misterabout2@gmail.com</strong></p>
+          </div>
+          <button onclick="copySupabaseSQL()" class="px-4 py-2.5 bg-white text-black font-bold rounded-2xl text-xs hover:bg-zinc-200 cursor-pointer">
+            <i class="fa-solid fa-database mr-1"></i> Kopye SQL Tab Supabase
+          </button>
+        </div>
+
+        <!-- 1. CONFIGURE CUSTOM COMMANDS (e.g., 1+1 -> ou kraze sit la + crash site) -->
+        <div class="bg-white border-2 border-black rounded-3xl p-6 shadow-sm">
+          <h3 class="font-black text-lg mb-1">Konfigire Mesaj pa Kòmand</h3>
+          <p class="text-xs text-zinc-500 mb-4">
+            Lè yon itilizatè ekri kòmand sa a nan AI a, li bay repons pèsonalize a. Si ou aktive <strong>"Fèmen sit la (Crash)"</strong>, paj la ap fèmen epi reouvri sèlman lè itilizatè a refrèch.
+          </p>
+
+          <form onsubmit="handleAddCommand(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 mb-5">
+            <input type="text" id="cmdTriggerInput" required placeholder="Kòmand (Ex: 1+1)"
+              class="sm:col-span-3 px-3.5 py-2.5 rounded-xl border border-zinc-300 focus:border-black outline-none text-sm font-bold" />
+            <input type="text" id="cmdResponseInput" required placeholder="Repons AI (Ex: ou kraze sit la)"
+              class="sm:col-span-5 px-3.5 py-2.5 rounded-xl border border-zinc-300 focus:border-black outline-none text-sm" />
+            <label class="sm:col-span-2 flex items-center gap-2 px-3 py-2.5 rounded-xl bg-zinc-100 border border-zinc-200 text-xs font-bold cursor-pointer">
+              <input type="checkbox" id="cmdCrashCheckbox" checked class="accent-black w-4 h-4" />
+              <span>Fèmen Sit la</span>
+            </label>
+            <button type="submit" class="sm:col-span-2 py-2.5 px-4 bg-black text-white font-bold rounded-xl text-xs hover:bg-zinc-800 cursor-pointer">
+              + Ajoute
+            </button>
+          </form>
+
+          <!-- Active Commands List -->
+          <div id="adminCommandsList" class="space-y-2"></div>
+        </div>
+
+        <!-- 2. MANAGE WITHDRAWAL REQUESTS -->
+        <div class="bg-white border border-zinc-200 rounded-3xl p-6 shadow-sm">
+          <h3 class="font-black text-lg mb-4">Demann Retrè Itilizatè yo</h3>
+          <div id="adminWithdrawalsList" class="space-y-2.5"></div>
+        </div>
+
+        <!-- 3. REGISTERED USERS OVERVIEW -->
+        <div class="bg-white border border-zinc-200 rounded-3xl p-6 shadow-sm">
+          <h3 class="font-black text-lg mb-4">Tout Itilizatè Enskri yo (<span id="adminUsersCount">0</span>)</h3>
+          <div id="adminUsersList" class="space-y-2"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 1: WITHDRAWAL MODAL (Cam, Bank, USDT, MonCash, NatCash) -->
+  <!-- ========================================================= -->
+  <div id="withdrawModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white border-2 border-black rounded-3xl max-w-md w-full p-6 shadow-2xl animate-fade-in max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-black text-xl">Retrè Lajan (Chak 30 Jou)</h3>
+        <button onclick="closeWithdrawModal()" class="w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-200 flex items-center justify-center cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="p-3.5 rounded-2xl bg-zinc-100 border border-zinc-200 mb-4 flex items-center justify-between">
+        <span class="text-xs font-bold text-zinc-600">Balans Disponib:</span>
+        <span id="modalAvailableBalance" class="font-black text-lg">$0.00</span>
+      </div>
+
+      <form onsubmit="handleWithdrawSubmit(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase text-zinc-700 mb-1">Montan pou Retire ($ USD - Min $10)</label>
+          <input type="number" id="withdrawAmount" min="10" step="1" required placeholder="Ex: 25"
+            class="w-full px-4 py-3 rounded-2xl border border-zinc-300 focus:border-black outline-none font-bold text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase text-zinc-700 mb-1.5">Chwazi Mòd Retrè a</label>
+          <select id="withdrawMethod" onchange="renderWithdrawMethodFields()"
+            class="w-full px-4 py-3 rounded-2xl border border-zinc-300 focus:border-black outline-none font-bold text-sm bg-white cursor-pointer">
+            <option value="MonCash">MonCash</option>
+            <option value="NatCash">NatCash</option>
+            <option value="USDT">USDT (Crypto)</option>
+            <option value="Bank">Bank (Vireman Bankè)</option>
+            <option value="Cam">Cam (Transfè)</option>
+          </select>
+        </div>
+
+        <!-- Dynamic Method Details Fields -->
+        <div id="withdrawDynamicFields" class="space-y-3 bg-zinc-50 p-4 rounded-2xl border border-zinc-200"></div>
+
+        <button type="submit" class="w-full py-3.5 bg-black text-white hover:bg-zinc-800 font-black rounded-2xl text-sm transition cursor-pointer">
+          Konfime Demann Retrè a
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 2: SUPABASE CONFIGURATION & SQL GENERATOR           -->
+  <!-- ========================================================= -->
+  <div id="supabaseModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white border-2 border-black rounded-3xl max-w-lg w-full p-6 shadow-2xl animate-fade-in max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-black text-xl flex items-center gap-2">
+          <i class="fa-solid fa-database"></i> Koneksyon Supabase
+        </h3>
+        <button onclick="closeSupabaseModal()" class="w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-200 flex items-center justify-center cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <p class="text-xs text-zinc-500 mb-4">
+        Antre kle pwojè Supabase ou a pou senkronize tab <strong>users</strong>, <strong>profil</strong>, <strong>mesaj</strong>, <strong>withdrawals</strong>, ak <strong>commands</strong>.
+      </p>
+
+      <form onsubmit="saveSupabaseConfig(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold uppercase text-zinc-700 mb-1">Supabase Project URL</label>
+          <input type="url" id="sbUrlInput" required placeholder="https://xyzcompany.supabase.co"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-300 focus:border-black outline-none text-xs font-mono" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-zinc-700 mb-1">Supabase Anon Public Key</label>
+          <input type="text" id="sbKeyInput" required placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-300 focus:border-black outline-none text-xs font-mono" />
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button type="submit" class="flex-1 py-3 bg-black text-white hover:bg-zinc-800 font-bold rounded-2xl text-xs cursor-pointer">
+            Konekte ak Supabase
+          </button>
+          <button type="button" onclick="copySupabaseSQL()" class="py-3 px-4 bg-zinc-100 border border-zinc-300 hover:bg-zinc-200 font-bold rounded-2xl text-xs cursor-pointer">
+            Kopye Kòd SQL
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- JAVASCRIPT APPLICATION LOGIC                              -->
+  <!-- ========================================================= -->
+  <script>
+    const ADMIN_EMAIL = 'misterabout2@gmail.com';
+    const STORAGE_KEY = 'tahyga_gpt_state_v3';
+
+    // Default Application State
+    let appState = {
+      lang: 'ht',
+      currentUserEmail: null,
+      users: {},
+      profiles: {},
+      messages: [], // Both AI and SMS messages
+      withdrawals: [],
+      commands: [
+        { id: 'cmd_1', trigger: '1+1', response: 'ou kraze sit la', crashSite: true }
+      ],
+      supabaseConfig: {
+        url: '',
+        anonKey: ''
+      }
+    };
+
+    let supabaseClient = null;
+
+    // 4-Language Translations Dictionary
+    const I18N = {
+      ht: {
+        rewardBadge: '+$5 / Kesyon • +$10 / Envitasyon',
+        welcomeTitle: 'Byenvini sou Tahyga-GPT',
+        welcomeSub: 'Kreye kont ou kounye a pou poze AI kesyon epi touche lajan dirèkteman.',
+        labelName: 'Non Konplè',
+        labelEmail: 'Email',
+        labelCode: 'Code (Modpas oswa Kòd Envitasyon)',
+        btnRegister: 'Enskri',
+        adminHint: 'Aksè Admin:',
+        balanceLabel: 'Balans:',
+        navHome: 'Akèy',
+        navAI: 'Tahyga AI',
+        navSMS: 'Mesaj / SMS',
+        navSettings: 'Paramèt',
+        withdrawRuleBadge: 'Retrè disponib chak 30 jou',
+        totalBalanceTitle: 'Balans Total Ou',
+        btnWithdraw: 'Retrè Lajan',
+        btnAskEarn: 'Poze Kesyon (+$5)',
+        statQuestionsLabel: 'Kesyon Poze',
+        statInvitesLabel: 'Moun Envite',
+        inviteCodeLabel: 'Kòd Envitasyon Ou',
+        withdrawHistoryTitle: 'Istorik Retrè (Chak 30 Jou)',
+        aiSubtitle: 'Poze nenpòt kesyon • Ou genyen +$5.00 pou chak kesyon',
+        btnSend: 'Voye',
+        smsNewTitle: 'Voye yon SMS',
+        smsNewSub: 'Voye mesaj dirèk bay yon lòt manm Tahyga-GPT.',
+        smsToLabel: 'Destinatè (Email)',
+        smsBodyLabel: 'Mesaj Ou',
+        btnSendSMS: 'Voye SMS la',
+        smsInboxTitle: 'Bwat Mesaj & SMS Resi',
+        langSettingsTitle: 'Chwazi Lang Aplikasyon an'
+      },
+      en: {
+        rewardBadge: '+$5 / Question • +$10 / Referral',
+        welcomeTitle: 'Welcome to Tahyga-GPT',
+        welcomeSub: 'Create your account now to ask AI questions and earn money directly.',
+        labelName: 'Full Name',
+        labelEmail: 'Email',
+        labelCode: 'Code (Password or Referral Code)',
+        btnRegister: 'Sign Up',
+        adminHint: 'Admin Access:',
+        balanceLabel: 'Balance:',
+        navHome: 'Home',
+        navAI: 'Tahyga AI',
+        navSMS: 'Messages / SMS',
+        navSettings: 'Settings',
+        withdrawRuleBadge: 'Withdrawals available every 30 days',
+        totalBalanceTitle: 'Your Total Balance',
+        btnWithdraw: 'Withdraw Funds',
+        btnAskEarn: 'Ask Question (+$5)',
+        statQuestionsLabel: 'Questions Asked',
+        statInvitesLabel: 'People Invited',
+        inviteCodeLabel: 'Your Referral Code',
+        withdrawHistoryTitle: 'Withdrawal History (Every 30 Days)',
+        aiSubtitle: 'Ask any question • Earn +$5.00 per question',
+        btnSend: 'Send',
+        smsNewTitle: 'Send an SMS',
+        smsNewSub: 'Send direct messages to another Tahyga-GPT member.',
+        smsToLabel: 'Recipient (Email)',
+        smsBodyLabel: 'Your Message',
+        btnSendSMS: 'Send SMS',
+        smsInboxTitle: 'Inbox & Sent SMS',
+        langSettingsTitle: 'Select Application Language'
+      },
+      fr: {
+        rewardBadge: '+5$ / Question • +10$ / Parrainage',
+        welcomeTitle: 'Bienvenue sur Tahyga-GPT',
+        welcomeSub: 'Créez votre compte pour poser des questions à l’IA et gagner de l’argent.',
+        labelName: 'Nom Complet',
+        labelEmail: 'Email',
+        labelCode: 'Code (Mot de passe ou Code Parrain)',
+        btnRegister: 'S’inscrire',
+        adminHint: 'Accès Admin :',
+        balanceLabel: 'Solde :',
+        navHome: 'Accueil',
+        navAI: 'Tahyga IA',
+        navSMS: 'Messages / SMS',
+        navSettings: 'Paramètres',
+        withdrawRuleBadge: 'Retrait disponible tous les 30 jours',
+        totalBalanceTitle: 'Votre Solde Total',
+        btnWithdraw: 'Retirer',
+        btnAskEarn: 'Poser une Question (+5$)',
+        statQuestionsLabel: 'Questions Posées',
+        statInvitesLabel: 'Personnes Invitées',
+        inviteCodeLabel: 'Votre Code d’Invitation',
+        withdrawHistoryTitle: 'Historique des Retraits (30 Jours)',
+        aiSubtitle: 'Posez vos questions • Gagnez +5,00$ par question',
+        btnSend: 'Envoyer',
+        smsNewTitle: 'Envoyer un SMS',
+        smsNewSub: 'Envoyez un message direct à un autre utilisateur.',
+        smsToLabel: 'Destinataire (Email)',
+        smsBodyLabel: 'Votre Message',
+        btnSendSMS: 'Envoyer le SMS',
+        smsInboxTitle: 'Boîte de réception SMS',
+        langSettingsTitle: 'Choisir la langue de l’application'
+      },
+      es: {
+        rewardBadge: '+$5 / Pregunta • +$10 / Invitado',
+        welcomeTitle: 'Bienvenido a Tahyga-GPT',
+        welcomeSub: 'Crea tu cuenta ahora para hacer preguntas a la IA y ganar dinero.',
+        labelName: 'Nombre Completo',
+        labelEmail: 'Correo Electrónico',
+        labelCode: 'Código (Contraseña o Invitación)',
+        btnRegister: 'Registrarse',
+        adminHint: 'Acceso Admin:',
+        balanceLabel: 'Saldo:',
+        navHome: 'Inicio',
+        navAI: 'Tahyga IA',
+        navSMS: 'Mensajes / SMS',
+        navSettings: 'Ajustes',
+        withdrawRuleBadge: 'Retiros disponibles cada 30 días',
+        totalBalanceTitle: 'Tu Saldo Total',
+        btnWithdraw: 'Retirar Dinero',
+        btnAskEarn: 'Hacer Pregunta (+$5)',
+        statQuestionsLabel: 'Preguntas Hechas',
+        statInvitesLabel: 'Personas Invitadas',
+        inviteCodeLabel: 'Tu Código de Invitación',
+        withdrawHistoryTitle: 'Historial de Retiros (Cada 30 Días)',
+        aiSubtitle: 'Haz cualquier pregunta • Gana +$5.00 por pregunta',
+        btnSend: 'Enviar',
+        smsNewTitle: 'Enviar un SMS',
+        smsNewSub: 'Envía mensajes directos a otro usuario de Tahyga-GPT.',
+        smsToLabel: 'Destinatario (Email)',
+        smsBodyLabel: 'Tu Mensaje',
+        btnSendSMS: 'Enviar SMS',
+        smsInboxTitle: 'Bandeja de Mensajes SMS',
+        langSettingsTitle: 'Seleccionar Idioma'
+      }
+    };
+
+    // Load State from LocalStorage & Initialize
+    function initApp() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          appState = { ...appState, ...parsed };
+        } catch (err) {
+          console.error('State parse error:', err);
+        }
+      }
+
+      // Ensure Admin exists in demo database for SMS/testing
+      if (!appState.users[ADMIN_EMAIL]) {
+        appState.users[ADMIN_EMAIL] = {
+          name: 'Tahyga Super Admin',
+          email: ADMIN_EMAIL,
+          code: 'ADMIN2026',
+          balance: 100,
+          questionsAsked: 0,
+          invitedCount: 0,
+          referralCode: 'TAHYGA-ADMIN',
+          lastWithdrawalAt: null,
+          createdAt: new Date().toISOString()
+        };
+      }
+
+      // Initialize Supabase if credentials exist
+      if (appState.supabaseConfig?.url && appState.supabaseConfig?.anonKey) {
+        connectSupabaseClient(appState.supabaseConfig.url, appState.supabaseConfig.anonKey, false);
+      }
+
+      applyTranslations();
+
+      if (appState.currentUserEmail && appState.users[appState.currentUserEmail]) {
+        showDashboard();
+      } else {
+        showAuthView();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+    }
+
+    function getCurrentUser() {
+      return appState.users[appState.currentUserEmail] || null;
+    }
+
+    // Toast Notification Helper (Never use alert())
+    function showToast(message, type = 'dark') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const bgClass = type === 'error' ? 'bg-red-600 text-white' : 'bg-black text-white border border-zinc-800';
+      toast.className = `${bgClass} px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-bold flex items-center justify-between gap-3 pointer-events-auto animate-fade-in`;
+      toast.innerHTML = `<span>${message}</span><i class="fa-solid fa-circle-check opacity-75"></i>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // Language Switcher
+    function changeLanguage(lang) {
+      appState.lang = lang;
+      document.getElementById('authLangSelect').value = lang;
+      document.getElementById('appLangSelect').value = lang;
+      applyTranslations();
+      saveState();
+    }
+
+    function applyTranslations() {
+      const dict = I18N[appState.lang] || I18N.ht;
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.textContent = dict[key];
+      });
+    }
+
+    // Quick Admin Fill on Login Screen
+    function quickAdminFill() {
+      document.getElementById('regName').value = 'Admin Tahyga';
+      document.getElementById('regEmail').value = ADMIN_EMAIL;
+      document.getElementById('regCode').value = 'ADMIN2026';
+      showToast('Enfòmasyon Admin ranpli. Klike sou Enskri!');
+    }
+
+    // Registration Handler
+    async function handleRegister(e) {
+      e.preventDefault();
+      const name = document.getElementById('regName').value.trim();
+      const email = document.getElementById('regEmail').value.trim().toLowerCase();
+      const code = document.getElementById('regCode').value.trim();
+
+      if (!name || !email || !code) return;
+
+      // Check if code matches an existing user's referral code (+$10 reward to referrer!)
+      let referredBy = null;
+      Object.values(appState.users).forEach(u => {
+        if (u.referralCode && u.referralCode.toLowerCase() === code.toLowerCase() && u.email !== email) {
+          u.invitedCount = (u.invitedCount || 0) + 1;
+          u.balance = (u.balance || 0) + 10;
+          referredBy = u.email;
+        }
+      });
+
+      if (!appState.users[email]) {
+        const refCode = 'TAHYGA-' + Math.floor(1000 + Math.random() * 9000);
+        appState.users[email] = {
+          name,
+          email,
+          code,
+          balance: 0,
+          questionsAsked: 0,
+          invitedCount: 0,
+          referralCode: refCode,
+          lastWithdrawalAt: null,
+          createdAt: new Date().toISOString()
+        };
+      } else {
+        appState.users[email].name = name;
+      }
+
+      if (!appState.profiles[email]) {
+        appState.profiles[email] = {
+          email,
+          full_name: name,
+          phone: '',
+          country: '',
+          bio: 'Manm Tahyga-GPT'
+        };
+      }
+
+      appState.currentUserEmail = email;
+      saveState();
+
+      // Sync to Supabase if connected
+      if (supabaseClient) {
+        try {
+          await supabaseClient.from('users').upsert({
+            email,
+            name,
+            code,
+            balance: appState.users[email].balance,
+            questions_asked: appState.users[email].questionsAsked,
+            invited_count: appState.users[email].invitedCount,
+            referral_code: appState.users[email].referralCode
+          }, { onConflict: 'email' });
+
+          await supabaseClient.from('profil').upsert({
+            email,
+            full_name: name,
+            bio: appState.profiles[email].bio
+          }, { onConflict: 'email' });
+        } catch (err) {
+          console.warn('Supabase sync warning:', err.message);
+        }
+      }
+
+      if (referredBy) {
+        showToast(`Enskripsyon reyisi! Moun ki envite w la resevwa +$10.00!`);
+      } else {
+        showToast(`Byenvini nan Tahyga-GPT, ${name}!`);
+      }
+
+      showDashboard();
+    }
+
+    function handleLogout() {
+      appState.currentUserEmail = null;
+      saveState();
+      showAuthView();
+      showToast('Ou dekonekte.');
+    }
+
+    function showAuthView() {
+      document.getElementById('authView').classList.remove('hidden');
+      document.getElementById('appView').classList.add('hidden');
+    }
+
+    function showDashboard() {
+      document.getElementById('authView').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+
+      const user = getCurrentUser();
+      if (!user) return;
+
+      // Show Admin Tab ONLY for misterabout2@gmail.com
+      const adminBtn = document.getElementById('adminNavBtn');
+      if (user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+        adminBtn.classList.remove('hidden');
+      } else {
+        adminBtn.classList.add('hidden');
+      }
+
+      refreshDashboardUI();
+      switchTab('home');
+    }
+
+    // Tab Navigation
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+      const target = document.getElementById(`tab-${tabName}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.getAttribute('data-tab') === tabName) {
+          btn.classList.remove('bg-zinc-100', 'text-zinc-700');
+          btn.classList.add('bg-black', 'text-white');
+        } else {
+          btn.classList.remove('bg-black', 'text-white');
+          btn.classList.add('bg-zinc-100', 'text-zinc-700');
+        }
+      });
+
+      refreshDashboardUI();
+    }
+
+    // Refresh All UI Counters, Balances, Lists
+    function refreshDashboardUI() {
+      const user = getCurrentUser();
+      if (!user) return;
+
+      const formattedBal = `$${Number(user.balance || 0).toFixed(2)}`;
+      document.getElementById('topBalanceValue').textContent = formattedBal;
+      document.getElementById('homeBalanceDisplay').textContent = formattedBal;
+      document.getElementById('headerUserGreeting').textContent = user.name;
+
+      // Home Stats
+      document.getElementById('statQuestionsCount').textContent = user.questionsAsked || 0;
+      document.getElementById('statQuestionsEarnings').textContent = `$${(user.questionsAsked || 0) * 5}`;
+      document.getElementById('statInvitesCount').textContent = user.invitedCount || 0;
+      document.getElementById('statInvitesEarnings').textContent = `$${(user.invitedCount || 0) * 10}`;
+      document.getElementById('userReferralCodeDisplay').textContent = user.referralCode || 'TAHYGA-001';
+
+      // 30-Day Withdrawal Cooldown Status
+      const cooldownInfo = document.getElementById('withdrawCooldownInfo');
+      const daysRemaining = getDaysUntilNextWithdrawal(user);
+      if (daysRemaining > 0) {
+        cooldownInfo.innerHTML = `<span class="text-amber-400 font-bold"><i class="fa-solid fa-clock mr-1"></i> Retrè bloke: Rete ${daysRemaining} jou anvan pwochen retrè (Règ 30 jou).</span>`;
+      } else {
+        cooldownInfo.innerHTML = `<span class="text-emerald-400 font-bold"><i class="fa-solid fa-circle-check mr-1"></i> Prè pou retrè kounye a (Chak 30 jou).</span>`;
+      }
+
+      // Render User Withdrawals
+      const userWList = document.getElementById('userWithdrawalsList');
+      const myWithdrawals = appState.withdrawals.filter(w => w.userEmail === user.email);
+      if (myWithdrawals.length === 0) {
+        userWList.innerHTML = `<p class="text-zinc-400 text-xs py-4 text-center">Poko gen okenn demann retrè.</p>`;
+      } else {
+        userWList.innerHTML = myWithdrawals.map(w => `
+          <div class="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-2xl bg-zinc-50 border border-zinc-200">
+            <div>
+              <span class="font-black text-sm">$${Number(w.amount).toFixed(2)}</span>
+              <span class="mx-1.5 text-zinc-300">•</span>
+              <span class="text-xs font-bold px-2 py-0.5 rounded-lg bg-black text-white">${w.method}</span>
+              <p class="text-xs text-zinc-500 mt-1">${w.accountInfo}</p>
+            </div>
+            <div class="text-right">
+              <span class="text-xs font-bold px-2.5 py-1 rounded-full ${w.status === 'Peye' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                ${w.status}
+              </span>
+              <p class="text-[11px] text-zinc-400 mt-1">${new Date(w.createdAt).toLocaleDateString()}</p>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Populate Profile Form
+      const prof = appState.profiles[user.email] || { full_name: user.name, phone: '', country: '', bio: '' };
+      document.getElementById('profName').value = prof.full_name || user.name;
+      document.getElementById('profPhone').value = prof.phone || '';
+      document.getElementById('profCountry').value = prof.country || '';
+      document.getElementById('profBio').value = prof.bio || '';
+
+      // Populate SMS Datalist & Inbox
+      const datalist = document.getElementById('registeredUsersDatalist');
+      datalist.innerHTML = Object.values(appState.users)
+        .filter(u => u.email !== user.email)
+        .map(u => `<option value="${u.email}">${u.name}</option>`)
+        .join('');
+
+      renderSMSList();
+      renderAdminPanel();
+    }
+
+    // Copy Invite Link
+    function copyInviteLink() {
+      const user = getCurrentUser();
+      if (!user) return;
+      const textToCopy = `Enskri sou Tahyga-GPT ak kòd mwen an: ${user.referralCode} (${window.location.href})`;
+      const tempInput = document.createElement('input');
+      tempInput.value = textToCopy;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      showToast(`Kòd envitasyon ${user.referralCode} kopye!`);
+    }
+
+    // Simulate Referral (+$10)
+    function simulateReferral() {
+      const user = getCurrentUser();
+      if (!user) return;
+      user.invitedCount = (user.invitedCount || 0) + 1;
+      user.balance = (user.balance || 0) + 10;
+      saveState();
+      refreshDashboardUI();
+      showToast('🎉 Yon nouvo moun enskri ak kòd ou! Ou touche +$10.00!');
+    }
+
+    // =========================================================
+    // AI CHAT & ADMIN COMMAND INTERCEPTOR (+$5 per question)
+    // =========================================================
+    async function handleAskAI(e) {
+      e.preventDefault();
+      const input = document.getElementById('aiPromptInput');
+      const promptText = input.value.trim();
+      if (!promptText) return;
+
+      const user = getCurrentUser();
+      input.value = '';
+
+      // Append User Message Bubble
+      appendChatBubble('user', promptText);
+
+      // Reward +$5.00 per question asked
+      user.questionsAsked = (user.questionsAsked || 0) + 1;
+      user.balance = (user.balance || 0) + 5;
+      saveState();
+      refreshDashboardUI();
+      showToast('+$5.00 ajoute sou balans ou!');
+
+      // Check Admin Configured Commands FIRST (e.g., 1+1 -> "ou kraze sit la")
+      const matchedCmd = appState.commands.find(
+        c => c.trigger.trim().toLowerCase() === promptText.toLowerCase()
+      );
+
+      if (matchedCmd) {
+        setTimeout(() => {
+          appendChatBubble('ai', matchedCmd.response);
+          if (matchedCmd.crashSite) {
+            setTimeout(() => {
+              triggerSiteCrash(matchedCmd.response);
+            }, 900);
+          }
+        }, 400);
+        return;
+      }
+
+      // Show Typing Indicator
+      const typingId = appendTypingIndicator();
+
+      // Call Gemini API or Smart Multilingual Fallback
+      let aiReply = '';
+      try {
+        const apiKey = '';
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+        const langMap = {
+          ht: 'Haitian Creole (Kreyòl Ayisyen)',
+          en: 'English',
+          fr: 'French',
+          es: 'Spanish'
+        };
+        const sysPrompt = `You are Tahyga-GPT, a helpful, smart AI assistant. Respond clearly and concisely in ${langMap[appState.lang] || 'Haitian Creole'}.`;
+
+        const response = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: promptText }] }],
+            systemInstruction: { parts: [{ text: sysPrompt }] }
+          })
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          aiReply = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        }
+      } catch (err) {
+        // Fallback if offline
+      }
+
+      if (!aiReply) {
+        aiReply = generateSmartFallbackReply(promptText, appState.lang);
+      }
+
+      removeTypingIndicator(typingId);
+      appendChatBubble('ai', aiReply);
+
+      // Save message to Supabase 'mesaj' table if connected
+      if (supabaseClient) {
+        try {
+          await supabaseClient.from('mesaj').insert({
+            sender_email: user.email,
+            receiver_email: 'AI@tahyga-gpt',
+            type: 'AI',
+            content: `Q: ${promptText}\nA: ${aiReply}`
+          });
+          await supabaseClient.from('users').update({
+            balance: user.balance,
+            questions_asked: user.questionsAsked
+          }).eq('email', user.email);
+        } catch (err) {}
+      }
+    }
+
+    function generateSmartFallbackReply(q, lang) {
+      const lower = q.toLowerCase();
+      if (lang === 'en') {
+        return `Tahyga-GPT Answer: Regarding "${q}", here is a helpful insight—stay consistent, keep asking questions to grow your knowledge and your $5.00 rewards!`;
+      } else if (lang === 'fr') {
+        return `Réponse Tahyga-GPT : Concernant « ${q} », voici une réponse claire et utile. Continuez à poser vos questions pour accumuler +5,00$ par question !`;
+      } else if (lang === 'es') {
+        return `Respuesta de Tahyga-GPT: Sobre "${q}", aquí tienes una explicación clara. ¡Sigue haciendo preguntas para ganar +$5.00 por cada una!`;
+      }
+      if (lower.includes('ayiti') || lower.includes('kapital')) {
+        return 'Kapital peyi Ayiti se Pòtoprens (Port-au-Prince). Ou fè +$5.00 sou balans ou pou kesyon sa a!';
+      }
+      return `Repons Tahyga-GPT pou "${q}" : Mèsi dèske ou poze kesyon sa a! Sistèm AI nou an analize demann ou an epi li ajoute +$5.00 dirèkteman sou balans ou.`;
+    }
+
+    function appendChatBubble(sender, text) {
+      const container = document.getElementById('aiChatMessages');
+      const div = document.createElement('div');
+      if (sender === 'user') {
+        div.className = 'flex items-start justify-end gap-3 animate-fade-in';
+        div.innerHTML = `
+          <div class="bg-black text-white rounded-2xl rounded-tr-none px-4 py-3 text-sm max-w-xl leading-relaxed shadow-xs">
+            ${escapeHTML(text)}
+          </div>
+        `;
+      } else {
+        div.className = 'flex items-start gap-3 max-w-2xl animate-fade-in';
+        div.innerHTML = `
+          <div class="w-8 h-8 rounded-xl bg-black text-white flex items-center justify-center text-xs font-black shrink-0 mt-1">T</div>
+          <div class="bg-zinc-100 border border-zinc-200 rounded-2xl rounded-tl-none px-4 py-3 text-sm text-zinc-800 leading-relaxed whitespace-pre-line">
+            ${escapeHTML(text)}
+          </div>
+        `;
+      }
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function appendTypingIndicator() {
+      const id = 'typing_' + Date.now();
+      const container = document.getElementById('aiChatMessages');
+      const div = document.createElement('div');
+      div.id = id;
+      div.className = 'flex items-start gap-3 max-w-2xl';
+      div.innerHTML = `
+        <div class="w-8 h-8 rounded-xl bg-black text-white flex items-center justify-center text-xs font-black shrink-0">T</div>
+        <div class="bg-zinc-100 border border-zinc-200 rounded-2xl px-4 py-3.5 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-black typing-dot"></span>
+          <span class="w-2 h-2 rounded-full bg-black typing-dot"></span>
+          <span class="w-2 h-2 rounded-full bg-black typing-dot"></span>
+        </div>
+      `;
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+      return id;
+    }
+
+    function removeTypingIndicator(id) {
+      const el = document.getElementById(id);
+      if (el) el.remove();
+    }
+
+    function clearAIChat() {
+      document.getElementById('aiChatMessages').innerHTML = '';
+      showToast('Konvèsasyon AI a efase.');
+    }
+
+    // Trigger Crash Overlay & Recover on Refresh
+    function triggerSiteCrash(messageText) {
+      document.getElementById('crashMessageTitle').textContent = messageText || 'ou kraze sit la';
+      const overlay = document.getElementById('crashOverlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+    }
+
+    function recoverFromCrash() {
+      const overlay = document.getElementById('crashOverlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+      showToast('Paj la refrèch ak siksè!');
+    }
+
+    // =========================================================
+    // SMS MESSAGING BETWEEN USERS
+    // =========================================================
+    async function handleSendSMS(e) {
+      e.preventDefault();
+      const user = getCurrentUser();
+      const toEmail = document.getElementById('smsRecipientInput').value.trim().toLowerCase();
+      const body = document.getElementById('smsBodyInput').value.trim();
+
+      if (!toEmail || !body) return;
+      if (toEmail === user.email) {
+        showToast('Ou pa ka voye SMS bay tèt ou.', 'error');
+        return;
+      }
+
+      const smsObj = {
+        id: 'sms_' + Date.now(),
+        fromEmail: user.email,
+        fromName: user.name,
+        toEmail,
+        body,
+        createdAt: new Date().toISOString()
+      };
+
+      appState.messages.unshift(smsObj);
+      saveState();
+
+      if (supabaseClient) {
+        try {
+          await supabaseClient.from('mesaj').insert({
+            sender_email: user.email,
+            receiver_email: toEmail,
+            type: 'SMS',
+            content: body
+          });
+        } catch (err) {}
+      }
+
+      document.getElementById('smsBodyInput').value = '';
+      renderSMSList();
+      showToast(`SMS voye bay ${toEmail}!`);
+    }
+
+    function renderSMSList() {
+      const user = getCurrentUser();
+      if (!user) return;
+      const list = document.getElementById('smsMessagesList');
+      const mySMS = appState.messages.filter(
+        m => m.fromEmail === user.email || m.toEmail === user.email
+      );
+
+      document.getElementById('smsTotalCountBadge').textContent = `${mySMS.length} mesaj`;
+
+      if (mySMS.length === 0) {
+        list.innerHTML = `<p class="text-xs text-zinc-400 text-center py-8">Poko gen okenn mesaj SMS. Voye premye mesaj ou adwat la!</p>`;
+        return;
+      }
+
+      list.innerHTML = mySMS.map(m => {
+        const isSent = m.fromEmail === user.email;
+        return `
+          <div class="p-4 rounded-2xl border ${isSent ? 'bg-zinc-950 text-white border-black' : 'bg-zinc-50 text-zinc-900 border-zinc-200'}">
+            <div class="flex items-center justify-between gap-2 text-xs mb-1.5">
+              <span class="font-black">
+                ${isSent ? `Voye bay: ${escapeHTML(m.toEmail)}` : `Resevwa de: ${escapeHTML(m.fromName)} (${escapeHTML(m.fromEmail)})`}
+              </span>
+              <span class="opacity-60">${new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+            </div>
+            <p class="text-sm leading-relaxed">${escapeHTML(m.body)}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================
+    // 30-DAY WITHDRAWAL SYSTEM (Cam, Bank, USDT, MonCash, NatCash)
+    // =========================================================
+    function getDaysUntilNextWithdrawal(user) {
+      if (!user.lastWithdrawalAt) return 0;
+      const last = new Date(user.lastWithdrawalAt).getTime();
+      const now = Date.now();
+      const diffDays = (now - last) / (1000 * 60 * 60 * 24);
+      return diffDays >= 30 ? 0 : Math.ceil(30 - diffDays);
+    }
+
+    function openWithdrawModal() {
+      const user = getCurrentUser();
+      if (!user) return;
+
+      const daysLeft = getDaysUntilNextWithdrawal(user);
+      if (daysLeft > 0) {
+        showToast(`Ou dwe tann ${daysLeft} jou ankò anvan pwochen retrè w la (Règ chak 30 jou).`, 'error');
+        return;
+      }
+
+      document.getElementById('modalAvailableBalance').textContent = `$${Number(user.balance).toFixed(2)}`;
+      document.getElementById('withdrawModal').classList.remove('hidden');
+      renderWithdrawMethodFields();
+    }
+
+    function closeWithdrawModal() {
+      document.getElementById('withdrawModal').classList.add('hidden');
+    }
+
+    function renderWithdrawMethodFields() {
+      const method = document.getElementById('withdrawMethod').value;
+      const container = document.getElementById('withdrawDynamicFields');
+
+      if (method === 'MonCash' || method === 'NatCash') {
+        container.innerHTML = `
+          <div>
+            <label class="block text-xs font-bold text-zinc-700 mb-1">Nimewo Telefòn ${method}</label>
+            <input type="tel" id="wField1" required placeholder="+509 3XXX-XXXX" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-300 bg-white text-sm outline-none focus:border-black" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-zinc-700 mb-1">Non Konplè sou Kont ${method} la</label>
+            <input type="text" id="wField2" required placeholder="Non ak Siyati" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-300 bg-white text-sm outline-none focus:border-black" />
+          </div>
+        `;
+      } else if (method === 'USDT') {
+        container.innerHTML = `
+          <div>
+            <label class="block text-xs font-bold text-zinc-700 mb-1">Rezo Crypto (Network)</label>
+            <select id="wField1" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-300 bg-white text-sm font-bold outline-none focus:border-black">
+              <option value="TRC20 (Tron)">USDT - TRC20</option>
+              <option value="BEP20 (BSC)">USDT - BEP20</option>
+              <option value="ERC20 (Ethereum)">USDT - ERC20</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-zinc-700 mb-1">Adrès Wallet USDT</label>
+            <input type="text" id="wField2" required placeholder="T..." class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-300 bg-white text-xs font-mono outline-none focus:border-black" />
+          </div>
+        `;
+      } else if (method === 'Bank') {
+        container.innerHTML = `
+          <div>
+            <label class="block text-xs font-bold text-zinc-700 mb-1">Non Bank lan (Ex: Unibank, Sogebank, BNC)</label>
+            <input type="text" id="wField1" required placeholder="Non Bank lan" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-300 bg-white text-sm outline-none focus:border-black" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-zinc-700 mb-1">Non Mèt Kont lan & Nimewo Kont / IBAN</label>
+            <input type="text" id="wField2" required placeholder="Ex: Jean Baptiste - 123456789" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-300 bg-white text-sm outline-none focus:border-black" />
+          </div>
+        `;
+      } else if (method === 'Cam') {
+        container.innerHTML = `
+          <div>
+            <label class="block text-xs font-bold text-zinc-700 mb-1">Non Konplè Benefisyè Cam</label>
+            <input type="text" id="wField1" required placeholder="Non ak Siyati" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-300 bg-white text-sm outline-none focus:border-black" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-zinc-700 mb-1">Telefòn & Vil / Peyi Resepsyon Cam</label>
+            <input type="text" id="wField2" required placeholder="+509 ... - Pòtoprens" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-300 bg-white text-sm outline-none focus:border-black" />
+          </div>
+        `;
+      }
+    }
+
+    async function handleWithdrawSubmit(e) {
+      e.preventDefault();
+      const user = getCurrentUser();
+      if (!user) return;
+
+      const amount = parseFloat(document.getElementById('withdrawAmount').value);
+      const method = document.getElementById('withdrawMethod').value;
+      const f1 = document.getElementById('wField1')?.value.trim() || '';
+      const f2 = document.getElementById('wField2')?.value.trim() || '';
+
+      if (isNaN(amount) || amount < 10) {
+        showToast('Minimòm retrè se $10.00.', 'error');
+        return;
+      }
+      if (amount > user.balance) {
+        showToast('Balans ou pa sifi pou montan sa a.', 'error');
+        return;
+      }
+
+      const accountInfo = `${f1} | ${f2}`;
+      const withdrawalRecord = {
+        id: 'wd_' + Date.now(),
+        userEmail: user.email,
+        userName: user.name,
+        amount,
+        method,
+        accountInfo,
+        status: 'An Atant',
+        createdAt: new Date().toISOString()
+      };
+
+      user.balance -= amount;
+      user.lastWithdrawalAt = new Date().toISOString();
+      appState.withdrawals.unshift(withdrawalRecord);
+      saveState();
+
+      if (supabaseClient) {
+        try {
+          await supabaseClient.from('withdrawals').insert({
+            user_email: user.email,
+            amount,
+            method,
+            account_info: accountInfo,
+            status: 'An Atant'
+          });
+          await supabaseClient.from('users').update({
+            balance: user.balance,
+            last_withdrawal_at: user.lastWithdrawalAt
+          }).eq('email', user.email);
+        } catch (err) {}
+      }
+
+      closeWithdrawModal();
+      refreshDashboardUI();
+      showToast(`Demann retrè $${amount.toFixed(2)} via ${method} soumèt! Pwochen retrè nan 30 jou.`);
+    }
+
+    function simulate30DaysPassed() {
+      const user = getCurrentUser();
+      if (!user) return;
+      user.lastWithdrawalAt = null;
+      saveState();
+      refreshDashboardUI();
+      showToast('30 jou simile! Kontè retrè a reyinisyalize.');
+    }
+
+    // =========================================================
+    // PROFILE SETTINGS & SUPABASE DATABASE INTEGRATION
+    // =========================================================
+    async function handleSaveProfile(e) {
+      e.preventDefault();
+      const user = getCurrentUser();
+      if (!user) return;
+
+      const full_name = document.getElementById('profName').value.trim();
+      const phone = document.getElementById('profPhone').value.trim();
+      const country = document.getElementById('profCountry').value.trim();
+      const bio = document.getElementById('profBio').value.trim();
+
+      user.name = full_name;
+      appState.profiles[user.email] = {
+        email: user.email,
+        full_name,
+        phone,
+        country,
+        bio
+      };
+      saveState();
+      refreshDashboardUI();
+
+      if (supabaseClient) {
+        try {
+          await supabaseClient.from('profil').upsert({
+            email: user.email,
+            full_name,
+            phone,
+            country,
+            bio
+          }, { onConflict: 'email' });
+          await supabaseClient.from('users').update({ name: full_name }).eq('email', user.email);
+        } catch (err) {}
+      }
+
+      showToast('Pwofil ou sove ak siksè!');
+    }
+
+    function openSupabaseModal() {
+      document.getElementById('sbUrlInput').value = appState.supabaseConfig.url || '';
+      document.getElementById('sbKeyInput').value = appState.supabaseConfig.anonKey || '';
+      document.getElementById('supabaseModal').classList.remove('hidden');
+    }
+
+    function closeSupabaseModal() {
+      document.getElementById('supabaseModal').classList.add('hidden');
+    }
+
+    function saveSupabaseConfig(e) {
+      e.preventDefault();
+      const url = document.getElementById('sbUrlInput').value.trim();
+      const anonKey = document.getElementById('sbKeyInput').value.trim();
+      connectSupabaseClient(url, anonKey, true);
+      closeSupabaseModal();
+    }
+
+    function connectSupabaseClient(url, anonKey, notify = true) {
+      try {
+        if (window.supabase && url && anonKey) {
+          supabaseClient = window.supabase.createClient(url, anonKey);
+          appState.supabaseConfig = { url, anonKey };
+          saveState();
+
+          document.getElementById('sbDot').classList.remove('bg-amber-500');
+          document.getElementById('sbDot').classList.add('bg-emerald-500');
+          document.getElementById('sbStatusText').textContent = 'Supabase: Konekte';
+
+          if (notify) showToast('Konekte ak Supabase avèk siksè!');
+        }
+      } catch (err) {
+        showToast('Erè koneksyon Supabase: ' + err.message, 'error');
+      }
+    }
+
+    function copySupabaseSQL() {
+      const sqlScript = `-- TAHYGA-GPT SUPABASE TABLES SETUP
+CREATE TABLE IF NOT EXISTS public.users (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  name TEXT NOT NULL,
+  email TEXT UNIQUE NOT NULL,
+  code TEXT NOT NULL,
+  balance NUMERIC DEFAULT 0,
+  questions_asked INTEGER DEFAULT 0,
+  invited_count INTEGER DEFAULT 0,
+  referral_code TEXT UNIQUE,
+  last_withdrawal_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.profil (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  email TEXT UNIQUE NOT NULL REFERENCES public.users(email) ON DELETE CASCADE,
+  full_name TEXT,
+  phone TEXT,
+  country TEXT,
+  bio TEXT,
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.mesaj (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  sender_email TEXT NOT NULL,
+  receiver_email TEXT NOT NULL,
+  type TEXT DEFAULT 'SMS',
+  content TEXT NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.withdrawals (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  user_email TEXT NOT NULL,
+  amount NUMERIC NOT NULL,
+  method TEXT NOT NULL,
+  account_info TEXT NOT NULL,
+  status TEXT DEFAULT 'An Atant',
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.commands (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  trigger_text TEXT UNIQUE NOT NULL,
+  response_text TEXT NOT NULL,
+  crash_site BOOLEAN DEFAULT FALSE,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);`;
+
+      const tempArea = document.createElement('textarea');
+      tempArea.value = sqlScript;
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempArea);
+      showToast('Kòd SQL Supabase la kopye! Kole l nan Supabase SQL Editor.');
+    }
+
+    // =========================================================
+    // ADMIN PANEL FUNCTIONS (misterabout2@gmail.com)
+    // =========================================================
+    async function handleAddCommand(e) {
+      e.preventDefault();
+      const trigger = document.getElementById('cmdTriggerInput').value.trim();
+      const response = document.getElementById('cmdResponseInput').value.trim();
+      const crashSite = document.getElementById('cmdCrashCheckbox').checked;
+
+      if (!trigger || !response) return;
+
+      appState.commands.push({
+        id: 'cmd_' + Date.now(),
+        trigger,
+        response,
+        crashSite
+      });
+      saveState();
+
+      if (supabaseClient) {
+        try {
+          await supabaseClient.from('commands').upsert({
+            trigger_text: trigger,
+            response_text: response,
+            crash_site: crashSite
+          }, { onConflict: 'trigger_text' });
+        } catch (err) {}
+      }
+
+      document.getElementById('cmdTriggerInput').value = '';
+      document.getElementById('cmdResponseInput').value = '';
+      renderAdminPanel();
+      showToast(`Kòmand "${trigger}" ajoute!`);
+    }
+
+    function deleteCommand(id) {
+      appState.commands = appState.commands.filter(c => c.id !== id);
+      saveState();
+      renderAdminPanel();
+      showToast('Kòmand efase.');
+    }
+
+    function approveWithdrawal(id) {
+      const wd = appState.withdrawals.find(w => w.id === id);
+      if (wd) {
+        wd.status = 'Peye';
+        saveState();
+        renderAdminPanel();
+        showToast(`Retrè $${wd.amount} make kòm Peye!`);
+      }
+    }
+
+    function renderAdminPanel() {
+      // 1. Commands List
+      const cmdContainer = document.getElementById('adminCommandsList');
+      cmdContainer.innerHTML = appState.commands.map(c => `
+        <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-zinc-50 border border-zinc-200">
+          <div>
+            <span class="px-2.5 py-1 rounded-lg bg-black text-white font-mono text-xs font-bold">${escapeHTML(c.trigger)}</span>
+            <i class="fa-solid fa-arrow-right mx-2 text-zinc-400 text-xs"></i>
+            <span class="text-sm font-bold">${escapeHTML(c.response)}</span>
+            ${c.crashSite ? '<span class="ml-2 text-[10px] font-black uppercase px-2 py-0.5 rounded bg-red-100 text-red-700">Fèmen Sit la</span>' : ''}
+          </div>
+          <button onclick="deleteCommand('${c.id}')" class="text-xs font-bold text-red-600 hover:underline cursor-pointer">
+            Efase
+          </button>
+        </div>
+      `).join('');
+
+      // 2. All Withdrawals
+      const wdContainer = document.getElementById('adminWithdrawalsList');
+      if (appState.withdrawals.length === 0) {
+        wdContainer.innerHTML = `<p class="text-xs text-zinc-400">Pa gen demann retrè pou kounye a.</p>`;
+      } else {
+        wdContainer.innerHTML = appState.withdrawals.map(w => `
+          <div class="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-2xl bg-zinc-50 border border-zinc-200">
+            <div>
+              <p class="text-xs font-black">${escapeHTML(w.userName)} (${escapeHTML(w.userEmail)})</p>
+              <p class="text-sm font-bold mt-0.5">$${Number(w.amount).toFixed(2)} — <span class="underline">${w.method}</span> (${escapeHTML(w.accountInfo)})</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold px-2.5 py-1 rounded-full ${w.status === 'Peye' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${w.status}</span>
+              ${w.status !== 'Peye' ? `<button onclick="approveWithdrawal('${w.id}')" class="px-3 py-1.5 bg-black text-white rounded-xl text-xs font-bold hover:bg-zinc-800 cursor-pointer">Peye ✓</button>` : ''}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // 3. All Users
+      const usersArr = Object.values(appState.users);
+      document.getElementById('adminUsersCount').textContent = usersArr.length;
+      document.getElementById('adminUsersList').innerHTML = usersArr.map(u => `
+        <div class="flex items-center justify-between p-3 rounded-2xl bg-zinc-50 border border-zinc-200 text-xs">
+          <div>
+            <span class="font-black text-sm">${escapeHTML(u.name)}</span>
+            <span class="text-zinc-500 ml-2">${escapeHTML(u.email)}</span>
+          </div>
+          <div class="font-black">
+            Balans: $${Number(u.balance || 0).toFixed(2)} • Kesyon: ${u.questionsAsked || 0} • Envite: ${u.invitedCount || 0}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function escapeHTML(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    window.onload = initApp;
+  </script>
+</body>
+</html>
